@@ -38,7 +38,7 @@ class DbCreate {
       version INTEGER NOT NULL DEFAULT 1,
       updated_at TEXT NOT NULL,
       is_synced INTEGER NOT NULL DEFAULT 0,
-      is_deleted INTEGER NOT NULL DEFAULT 0,
+      is_deleted INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE $tableSyncLogs (

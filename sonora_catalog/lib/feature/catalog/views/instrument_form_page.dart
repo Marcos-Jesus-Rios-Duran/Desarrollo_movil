@@ -34,7 +34,12 @@ class _InstrumentFormPageState extends State<InstrumentFormPage> {
   final TextEditingController _brandCtrl = TextEditingController();
   final TextEditingController _priceCtrl = TextEditingController();
   final TextEditingController _stockCtrl = TextEditingController();
-  final TextEditingController _categoryCtrl = TextEditingController();
+  static const _categories = {
+    'cuerdas': 'Cuerdas',
+    'viento': 'Viento',
+    'percusion': 'Percusión',
+  };
+  String? _categoryId;
 
   bool _isSubmitting = false;
 
@@ -53,7 +58,7 @@ class _InstrumentFormPageState extends State<InstrumentFormPage> {
       _brandCtrl.text = vm.brand;
       _priceCtrl.text = vm.price.toStringAsFixed(2);
       _stockCtrl.text = vm.stock.toString();
-      _categoryCtrl.text = vm.categoryId;
+      if (vm.categoryId.trim().isNotEmpty) _categoryId = vm.categoryId;
     }
   }
 
@@ -63,7 +68,6 @@ class _InstrumentFormPageState extends State<InstrumentFormPage> {
     _brandCtrl.dispose();
     _priceCtrl.dispose();
     _stockCtrl.dispose();
-    _categoryCtrl.dispose();
     super.dispose();
   }
 
@@ -73,6 +77,7 @@ class _InstrumentFormPageState extends State<InstrumentFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final previousCategory = widget.existing?.categoryId;
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? 'Editar instrumento' : 'Nuevo instrumento'),
@@ -102,12 +107,35 @@ class _InstrumentFormPageState extends State<InstrumentFormPage> {
                     (v == null || v.trim().isEmpty) ? 'Campo requerido' : null,
               ),
               const SizedBox(height: 12),
-              _buildTextField(
-                controller: _categoryCtrl,
-                label: 'ID de categoría',
-                hint: 'cuerdas',
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Campo requerido' : null,
+              DropdownButtonFormField<String>(
+                initialValue: _categoryId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Categoría',
+                  border: OutlineInputBorder(),
+                ),
+                hint: const Text('Elige una categoría'),
+                items: [
+                  for (final category in _categories.entries)
+                    DropdownMenuItem(
+                      value: category.key,
+                      child: Text(category.value),
+                    ),
+                  if (previousCategory != null &&
+                      previousCategory.trim().isNotEmpty &&
+                      !_categories.containsKey(previousCategory))
+                    DropdownMenuItem(
+                      value: previousCategory,
+                      child: Text(
+                        'Anterior: $previousCategory',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => _categoryId = value,
+                validator: (value) =>
+                    value == null ? 'Elige una categoría' : null,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
               ),
               const SizedBox(height: 12),
               _buildTextField(
@@ -174,7 +202,7 @@ class _InstrumentFormPageState extends State<InstrumentFormPage> {
     // Construir el ViewModel con los datos del formulario
     final InstrumentViewModel vm = InstrumentViewModel(
       id: widget.existing?.id ?? const Uuid().v4(),
-      categoryId: _categoryCtrl.text.trim(),
+      categoryId: _categoryId!,
       name: _nameCtrl.text.trim(),
       brand: _brandCtrl.text.trim(),
       price: double.parse(_priceCtrl.text.trim()),
